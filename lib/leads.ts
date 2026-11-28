@@ -43,23 +43,3 @@ export type CrawlResult = {
   contactHints: string[];
   observedAt: string;
 };
-
-export type ScrapeBatch = {
-  id: string;
-  status: "running" | "complete" | "failed";
-  progress: number;
-  targetBrands: number;
-  targetAgencies: number;
-  discoveredBrands: number;
-  discoveredAgencies: number;
-  acceptedBrands: number;
-  acceptedAgencies: number;
-  duplicates: number;
-  review: number;
-  rejected: number;
-  processed: number;
-  totalCandidates: number;
-  message: string;
-  createdAt: string;
-  updatedAt: string;
-};
