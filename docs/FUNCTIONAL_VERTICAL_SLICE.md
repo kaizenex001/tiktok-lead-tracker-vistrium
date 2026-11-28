@@ -17,6 +17,7 @@ The local application now provides an end-to-end operational path instead of a s
 - search, type, status, and minimum-confidence filtering
 - dark/light themes, responsive mobile navigation, globe controls, and WebGL fallback
 - persistent URL intake jobs with public-DNS validation, idempotency, visible queue state, cancellation, and removal
+- manually runnable pinned-IP worker with bounded HTML fetching and persisted review/error previews
 
 The three initial records are explicitly development fixtures. User-created records are stored in `data/vistrium.sqlite`, which is excluded from Git.
 

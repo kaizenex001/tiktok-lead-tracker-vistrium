@@ -27,8 +27,19 @@ export type CrawlJob = {
   id: string;
   inputUrl: string;
   canonicalUrl: string;
-  status: "queued" | "canceled" | "failed";
+  status: "queued" | "running" | "review" | "canceled" | "failed";
   progress: number;
   errorCode: string | null;
+  result: CrawlResult | null;
   createdAt: string;
+};
+
+export type CrawlResult = {
+  finalUrl: string;
+  title: string;
+  description: string;
+  textExcerpt: string;
+  keywordHits: string[];
+  contactHints: string[];
+  observedAt: string;
 };

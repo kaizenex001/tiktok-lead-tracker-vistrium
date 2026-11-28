@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { ContactStatus, CreateLeadInput, CrawlJob, Lead } from "./leads";
+import type { ContactStatus, CreateLeadInput, CrawlJob, CrawlResult, Lead } from "./leads";
 
 const dataDirectory = path.join(process.cwd(), "data");
 const databasePath = path.join(dataDirectory, "vistrium.sqlite");
@@ -38,13 +38,17 @@ db.exec(`
     id TEXT PRIMARY KEY,
     input_url TEXT NOT NULL,
     canonical_url TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('queued','canceled','failed')),
+    status TEXT NOT NULL CHECK (status IN ('queued','running','review','canceled','failed')),
     progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
     error_code TEXT,
+    result_json TEXT,
     idempotency_key TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+
+const jobTable=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='app_crawl_jobs'").get() as {sql:string}|undefined;
+if(jobTable&&!jobTable.sql.includes("'review'")){db.exec(`BEGIN;ALTER TABLE app_crawl_jobs RENAME TO app_crawl_jobs_legacy;CREATE TABLE app_crawl_jobs (id TEXT PRIMARY KEY,input_url TEXT NOT NULL,canonical_url TEXT NOT NULL,status TEXT NOT NULL CHECK (status IN ('queued','running','review','canceled','failed')),progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),error_code TEXT,result_json TEXT,idempotency_key TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);INSERT INTO app_crawl_jobs (id,input_url,canonical_url,status,progress,error_code,idempotency_key,created_at) SELECT id,input_url,canonical_url,status,progress,error_code,idempotency_key,created_at FROM app_crawl_jobs_legacy;DROP TABLE app_crawl_jobs_legacy;COMMIT;`)}
 
 const count = db.prepare("SELECT count(*) AS total FROM app_leads").get() as { total: number };
 if (count.total === 0) {
@@ -92,9 +96,13 @@ export function updateLeadStatus(id: string, status: ContactStatus) {
 export function deleteLead(id: string) { return db.prepare("DELETE FROM app_leads WHERE id = ?").run(id).changes > 0; }
 
 type JobRow = Record<string, string | number | null>;
-function mapJob(row: JobRow): CrawlJob { return { id:String(row.id),inputUrl:String(row.input_url),canonicalUrl:String(row.canonical_url),status:row.status as CrawlJob["status"],progress:Number(row.progress),errorCode:row.error_code===null?null:String(row.error_code),createdAt:String(row.created_at) }; }
+function mapJob(row: JobRow): CrawlJob { return { id:String(row.id),inputUrl:String(row.input_url),canonicalUrl:String(row.canonical_url),status:row.status as CrawlJob["status"],progress:Number(row.progress),errorCode:row.error_code===null?null:String(row.error_code),result:row.result_json?JSON.parse(String(row.result_json)) as CrawlResult:null,createdAt:String(row.created_at) }; }
 export function listCrawlJobs() { return (db.prepare("SELECT * FROM app_crawl_jobs ORDER BY created_at DESC LIMIT 20").all() as JobRow[]).map(mapJob); }
 export function findCrawlJobByKey(key:string) { const row=db.prepare("SELECT * FROM app_crawl_jobs WHERE idempotency_key = ?").get(key) as JobRow|undefined; return row?mapJob(row):null; }
 export function createCrawlJob(inputUrl:string,canonicalUrl:string,idempotencyKey:string) { const id=randomUUID();db.prepare("INSERT INTO app_crawl_jobs (id,input_url,canonical_url,status,progress,idempotency_key) VALUES (?,?,?,'queued',0,?)").run(id,inputUrl,canonicalUrl,idempotencyKey);return mapJob(db.prepare("SELECT * FROM app_crawl_jobs WHERE id = ?").get(id) as JobRow); }
 export function cancelCrawlJob(id:string) { const result=db.prepare("UPDATE app_crawl_jobs SET status = 'canceled' WHERE id = ? AND status = 'queued'").run(id);if(!result.changes)return null;return mapJob(db.prepare("SELECT * FROM app_crawl_jobs WHERE id = ?").get(id) as JobRow); }
 export function deleteCrawlJob(id:string) { return db.prepare("DELETE FROM app_crawl_jobs WHERE id = ?").run(id).changes>0; }
+export function getCrawlJob(id:string) { const row=db.prepare("SELECT * FROM app_crawl_jobs WHERE id = ?").get(id) as JobRow|undefined;return row?mapJob(row):null; }
+export function startCrawlJob(id:string) { const result=db.prepare("UPDATE app_crawl_jobs SET status='running',progress=10,error_code=NULL WHERE id=? AND status='queued'").run(id);return result.changes?getCrawlJob(id):null; }
+export function completeCrawlJob(id:string,result:CrawlResult) { db.prepare("UPDATE app_crawl_jobs SET status='review',progress=100,result_json=?,error_code=NULL WHERE id=?").run(JSON.stringify(result),id);return getCrawlJob(id); }
+export function failCrawlJob(id:string,code:string) { db.prepare("UPDATE app_crawl_jobs SET status='failed',progress=100,error_code=? WHERE id=?").run(code,id);return getCrawlJob(id); }

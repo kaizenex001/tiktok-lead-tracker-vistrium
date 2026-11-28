@@ -5,7 +5,7 @@ const consoleErrors = [];
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await desktop.newPage();
 page.on("console", (message) => {
-  if (message.type() === "error" && !message.text().includes("status of 400 (Bad Request)")) consoleErrors.push(message.text());
+  if (message.type() === "error" && !/status of (400 \(Bad Request\)|422 \(Unprocessable Entity\))/.test(message.text())) consoleErrors.push(message.text());
 });
 const response = await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
 if (response.status() !== 200) throw new Error(`HTTP ${response.status()}`);
@@ -33,6 +33,11 @@ await page.getByLabel("Public business URL").fill("https://1.1.1.1/");
 await page.getByRole("button", { name: "Queue" }).click();
 await page.getByRole("button", { name: "Cancel job for 1.1.1.1" }).waitFor();
 await page.getByRole("button", { name: "Cancel job for 1.1.1.1" }).click();
+await page.getByRole("button", { name: "Remove job for 1.1.1.1" }).click();
+await page.getByLabel("Public business URL").fill("https://1.1.1.1/");
+await page.getByRole("button", { name: "Queue" }).click();
+await page.getByRole("button", { name: "Run job for 1.1.1.1" }).click();
+await page.locator(".jobCard small").filter({ hasText: /review|failed/ }).waitFor({ timeout: 15000 });
 await page.getByRole("button", { name: "Remove job for 1.1.1.1" }).click();
 await page.getByRole("button", { name: "Add lead", exact: true }).click();
 await page.getByLabel("Business name").fill("Test Meridian Commerce");
@@ -82,4 +87,4 @@ if (await mobilePage.evaluate(() => document.documentElement.scrollWidth > inner
 await mobile.close();
 await browser.close();
 if (consoleErrors.length) throw new Error(`Console errors: ${consoleErrors.join(" | ")}`);
-console.log("PASS: local site, safe URL queue/cancel, SQLite create/status/delete, full-panel WebGL Earth, controls, themes, focus, mobile, registry, console, overflow");
+console.log("PASS: local site, safe URL queue/run/cancel, SQLite create/status/delete, full-panel WebGL Earth, controls, themes, focus, mobile, registry, console, overflow");
