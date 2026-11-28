@@ -1,0 +1,2 @@
+import { AlertTriangle, Inbox } from "lucide-react";
+export function StatusPanel({state}:{state:"empty"|"error"}){const error=state==="error";return <section className={`statusPanel ${error?"isError":""}`} role={error?"alert":"status"}>{error?<AlertTriangle/>:<Inbox/>}<div><b>{error?"Unable to load leads":"No leads match"}</b><p>{error?"Check the connection and retry.":"Adjust filters or reset the current view."}</p></div></section>}

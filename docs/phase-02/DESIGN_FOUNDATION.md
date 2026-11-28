@@ -20,5 +20,13 @@ Automated screenshots passed with no horizontal overflow at 360x800, 390x844,
 768x1024, 1024x768, 1280x800, 1440x900, and 1920x1080 in dark and light themes.
 The images in `screenshots/` contain explicitly labeled development fixtures only.
 
-Next checkpoint: extract the preview into the formal component registry with documented
-default, focus, selected, disabled, loading, empty, and error states.
+## Component registry checkpoint
+
+The `/design-system` route now documents reusable button, KPI, empty, and error primitives.
+It includes default, focus, selected, disabled, loading, danger, empty, and announced error
+states. The live-site Playwright suite verifies both application routes, theme persistence,
+view switching, keyboard focus, mobile navigation, console output, and horizontal overflow.
+
+Run the persistent-site test with `node scripts/test_local_site.mjs` while port 4174 is active.
+
+Next checkpoint: Phase 03 deterministic admission and scoring engine.

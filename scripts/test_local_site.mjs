@@ -1,0 +1,43 @@
+import { chromium } from "@playwright/test";
+
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const consoleErrors = [];
+const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await desktop.newPage();
+page.on("console", (message) => {
+  if (message.type() === "error") consoleErrors.push(message.text());
+});
+const response = await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
+if (response.status() !== 200) throw new Error(`HTTP ${response.status()}`);
+if ((await page.title()) !== "Vistrium Lead Tracker") throw new Error("Incorrect page title");
+if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Desktop overflow");
+await page.getByRole("button", { name: "Table" }).click();
+await page.getByText("Table view foundation").waitFor();
+await page.getByRole("button", { name: "Globe" }).click();
+const before = await page.evaluate(() => document.documentElement.dataset.theme);
+await page.getByRole("button", { name: "Toggle theme" }).click();
+const after = await page.evaluate(() => document.documentElement.dataset.theme);
+if (before === after) throw new Error("Theme did not change");
+await page.reload({ waitUntil: "networkidle" });
+if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== after) throw new Error("Theme did not persist");
+await page.keyboard.press("Tab");
+if (await page.evaluate(() => document.activeElement === document.body)) throw new Error("Keyboard focus missing");
+await page.goto("http://127.0.0.1:4174/design-system", { waitUntil: "networkidle" });
+await page.getByRole("heading", { name: "Interaction states" }).waitFor();
+const registryButtons = (await page.locator("button").allTextContents()).filter((text) => text.trim());
+if (registryButtons.length !== 6) throw new Error(`Incomplete component state registry: ${JSON.stringify(registryButtons)}`);
+if (!(await page.locator("section[role='alert']").isVisible())) throw new Error("Error state is not announced");
+if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Registry desktop overflow");
+await desktop.close();
+
+const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const mobilePage = await mobile.newPage();
+await mobilePage.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
+if (!(await mobilePage.getByRole("navigation", { name: "Mobile navigation" }).isVisible())) throw new Error("Mobile navigation missing");
+if (await mobilePage.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Mobile overflow");
+await mobilePage.goto("http://127.0.0.1:4174/design-system", { waitUntil: "networkidle" });
+if (await mobilePage.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Registry mobile overflow");
+await mobile.close();
+await browser.close();
+if (consoleErrors.length) throw new Error(`Console errors: ${consoleErrors.join(" | ")}`);
+console.log("PASS: local site, interactions, themes, focus, mobile, component registry states, console, overflow");
