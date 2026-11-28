@@ -92,6 +92,7 @@ export function updateLeadStatus(id: string, status: ContactStatus) {
   if (!result.changes) return null;
   return mapLead(db.prepare("SELECT * FROM app_leads WHERE id = ?").get(id) as Row);
 }
+export function updateLead(id:string,input:CreateLeadInput){const result=db.prepare(`UPDATE app_leads SET display_name=?,website_url=?,primary_type=?,confidence=?,contact_score=?,status=?,description=?,country_code=?,region_group=?,city=?,lat=?,lng=?,precision=?,contact_channel=?,contact_value=?,contact_role=?,updated_at=CURRENT_TIMESTAMP,version=version+1 WHERE id=?`).run(input.displayName,input.websiteUrl,input.primaryType,input.confidence,input.contactScore,input.status,input.description,input.countryCode,input.regionGroup,input.city,input.lat,input.lng,input.precision,input.contactChannel,input.contactValue,input.contactRole,id);if(!result.changes)return null;return mapLead(db.prepare("SELECT * FROM app_leads WHERE id = ?").get(id) as Row)}
 
 export function deleteLead(id: string) { return db.prepare("DELETE FROM app_leads WHERE id = ?").run(id).changes > 0; }
 

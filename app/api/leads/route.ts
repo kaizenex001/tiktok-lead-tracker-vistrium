@@ -1,5 +1,6 @@
-import { createLead, deleteLead, listLeads, updateLeadStatus } from "@/lib/sqlite";
+import { createLead, deleteLead, listLeads, updateLead, updateLeadStatus } from "@/lib/sqlite";
 import type { ContactStatus, CreateLeadInput } from "@/lib/leads";
+import {leadsToCsv} from "@/lib/csv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,9 @@ function validInput(value: unknown): value is CreateLeadInput {
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
-  return Response.json({ items: listLeads({ search:query.get("search") || undefined,type:query.get("type") || undefined,status:query.get("status") || undefined,minimumConfidence:Number(query.get("minimumConfidence") || 0) }) });
+  const items=listLeads({ search:query.get("search") || undefined,type:query.get("type") || undefined,status:query.get("status") || undefined,minimumConfidence:Number(query.get("minimumConfidence") || 0) });
+  if(query.get("format")==="csv")return new Response(leadsToCsv(items),{headers:{"content-type":"text/csv; charset=utf-8","content-disposition":`attachment; filename="vistrium-leads-${new Date().toISOString().slice(0,10)}.csv"`}});
+  return Response.json({ items });
 }
 
 export async function POST(request: Request) {
@@ -23,8 +26,10 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const value = await request.json().catch(() => null) as { id?: string; status?: ContactStatus } | null;
-  if (!value?.id || (value.status !== "contacted" && value.status !== "not_contacted")) return error("Valid lead id and contact status are required.");
+  const value = await request.json().catch(() => null) as { id?: string; status?: ContactStatus; lead?:unknown } | null;
+  if(!value?.id)return error("Valid lead id is required.");
+  if(value.lead!==undefined){if(!validInput(value.lead))return error("Complete valid lead fields are required.");const item=updateLead(value.id,value.lead);return item?Response.json({item}):error("Lead not found.",404)}
+  if(value.status !== "contacted" && value.status !== "not_contacted")return error("Valid contact status is required.");
   const item = updateLeadStatus(value.id, value.status);
   return item ? Response.json({ item }) : error("Lead not found.", 404);
 }

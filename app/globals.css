@@ -14,3 +14,4 @@
 .stage .realGlobe{position:absolute;inset:0;width:100%;max-width:none;height:100%;aspect-ratio:auto;border-radius:0;overflow:hidden}
 .viewport .toolbar,.viewport .pinLegend{z-index:5}
 .jobCard .jobSummary{min-width:0}.jobCard .jobSummary p{margin:3px 0 0;color:var(--muted);font-size:9px}.jobActions{display:flex;gap:4px}.jobList .jobActions .runJob{width:auto;padding:0 8px;color:var(--agency);font-size:10px;font-weight:700}
+.railActions,.inspectorActions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.railActions .primaryAction{padding:0 8px}.railActions>a,.inspectorActions>a,.inspectorActions>button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text);text-decoration:none;font-size:11px}.railActions svg,.inspectorActions svg{width:13px}.inspectorActions{margin-bottom:0}
