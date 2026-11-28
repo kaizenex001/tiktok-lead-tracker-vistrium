@@ -35,7 +35,7 @@ import {
   GlobeViewport,
   type GlobeViewportHandle,
 } from "@/components/globe/globe-viewport";
-import type { CrawlJob, CreateLeadInput, Lead, ScrapeBatch } from "@/lib/leads";
+import type { CrawlJob, CreateLeadInput, DiscoveredLead, Lead, ScrapeBatch } from "@/lib/leads";
 
 function Theme() {
   const [light, setLight] = useState(() =>
@@ -106,6 +106,10 @@ function initialParam(name: string, fallback: string) {
   void name;
   return fallback;
 }
+
+const agencyMapLocations: Record<string, [string, string, number, number]> = {
+  "Pattern":["Melbourne","AU",-37.8136,144.9631],"ToWebOrNotToWeb":["Paris","FR",48.8566,2.3522],"IF. Agency":["Manchester","GB",53.4808,-2.2426],"Krolog Inc.":["Toronto","CA",43.6532,-79.3832],"Pro Marketer":["Toronto","CA",43.6532,-79.3832],"Change Marketing":["Manchester","GB",53.4808,-2.2426],"Toucan Ecommerce":["London","GB",51.5072,-0.1276],"Amazon Consultant":["Manchester","GB",53.4808,-2.2426],"VML":["London","GB",51.5072,-0.1276],"Cake Agency":["Birmingham","GB",52.4862,-1.8904],"Cake":["Birmingham","GB",52.4862,-1.8904],"Adnomics":["London","GB",51.5072,-0.1276],"Hunter Digital":["New York","US",40.7128,-74.006],"Davies Meyer":["Hamburg","DE",53.5511,9.9937],"Leeside Digital":["London","GB",51.5072,-0.1276],"TipTop Global Ventures":["Miami","US",25.7617,-80.1918],"Media Elephant":["Los Angeles","US",34.0522,-118.2437],"SPCTEK":["Dallas","US",32.7767,-96.797],"Boosteo":["Madrid","ES",40.4168,-3.7038],"MyTeamz":["Manchester","GB",53.4808,-2.2426],"Juggernaut Commerce":["Sydney","AU",-33.8688,151.2093],"Ecom Development NYC":["New York","US",40.7128,-74.006],"SEO 2 DEV":["Manchester","GB",53.4808,-2.2426],"Success Ecom":["Los Angeles","US",34.0522,-118.2437],"The Rocket Retail":["Los Angeles","US",34.0522,-118.2437],"Conversionex":["Albuquerque","US",35.0844,-106.6504],"Go Massive":["Austin","US",30.2672,-97.7431],"Automated Investments Group":["Miami","US",25.7617,-80.1918],"Innovative Hub Singapore":["Singapore","SG",1.3521,103.8198],"Suntech Digital":["Singapore","SG",1.3521,103.8198]
+};
 
 function ScrapeControl({
   batch,
@@ -812,6 +816,10 @@ function LeadTable({
   );
 }
 
+function DiscoveryTable({ items }: { items: DiscoveredLead[] }) {
+  return <div className="leadTableWrap"><table className="leadTable discoveryTable"><thead><tr><th>Discovered lead</th><th>Type</th><th>Category</th><th>Evidence source</th><th>State</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><a href={item.websiteUrl || item.sourceUrl} target="_blank" rel="noreferrer">{item.displayName}</a><small>{item.websiteUrl || "TikTok Shop seller record"}</small></td><td><span className={`typeBadge ${item.primaryType}`}>{item.primaryType}</span></td><td>{item.category || "Ecommerce services"}</td><td><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open evidence</a><small>{item.sourceLabel}</small></td><td><span className={`candidateState ${item.state}`}>{item.state}</span><small>{item.reason || "Awaiting processing"}</small></td></tr>)}</tbody></table></div>;
+}
+
 export default function Home() {
   const initialView =
     initialParam("view", "globe") === "table" ? "table" : "globe";
@@ -825,6 +833,7 @@ export default function Home() {
   }>({ regions: [], countries: [] });
   const [jobs, setJobs] = useState<CrawlJob[]>([]);
   const [scrapeBatch, setScrapeBatch] = useState<ScrapeBatch | null>(null);
+  const [discoveredLeads, setDiscoveredLeads] = useState<DiscoveredLead[]>([]);
   const [selected, setSelected] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
@@ -843,6 +852,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [urlHydrated, setUrlHydrated] = useState(false);
   const globeRef = useRef<GlobeViewportHandle>(null);
+  const candidatesBatchIdRef = useRef("");
   useEffect(() => {
     const timer = setTimeout(() => {
       const query = new URLSearchParams(location.search);
@@ -881,6 +891,8 @@ export default function Home() {
     const response = await fetch("/api/scrape", { cache: "no-store" });
     const body = await response.json();
     setScrapeBatch(body.item || null);
+    setDiscoveredLeads(body.candidates || []);
+    candidatesBatchIdRef.current = body.item?.id || "";
   }, []);
   useEffect(() => {
     const timer = setTimeout(load, 180);
@@ -894,6 +906,11 @@ export default function Home() {
     const timer = setTimeout(loadScrape, 0);
     return () => clearTimeout(timer);
   }, [loadScrape]);
+  useEffect(() => {
+    if (scrapeBatch?.status !== "complete" || scrapeBatch.id === candidatesBatchIdRef.current) return;
+    const timer = setTimeout(loadScrape, 0);
+    return () => clearTimeout(timer);
+  }, [scrapeBatch, loadScrape]);
   const activeSelected = selected
     ? leads.some((x) => x.id === selected.id)
       ? selected
@@ -948,6 +965,38 @@ export default function Home() {
     }),
     [leads],
   );
+  const globePoints = useMemo<Lead[]>(() => {
+    const discovered = discoveredLeads.map((item, index) => {
+      const isBrand = item.primaryType === "brand";
+      const agencyLocation = agencyMapLocations[item.displayName];
+      const row = Math.floor(index / 10);
+      const column = index % 10;
+      const [city, countryCode, lat, lng] = isBrand
+        ? ["US TikTok Shop market", "US", 25.5 + row * 2.35, -124 + column * 6.1]
+        : agencyLocation || ["Directory location unavailable", "", -4 + row * 1.2, -24 + column * 3.8];
+      return {
+        id: `discovered-${item.id}`,
+        displayName: item.displayName,
+        websiteUrl: item.websiteUrl || item.sourceUrl,
+        primaryType: item.primaryType,
+        confidence: 70,
+        contactScore: 0,
+        status: "not_contacted" as const,
+        description: `${item.sourceLabel}. Market-level map placement; not a precise headquarters coordinate.`,
+        countryCode,
+        regionGroup: countryCode === "US" ? "US" : countryCode === "GB" ? "UK" : "Other",
+        city,
+        lat,
+        lng,
+        precision: "market",
+        contactChannel: "other",
+        contactValue: "Evidence source",
+        contactRole: "research",
+        updatedAt: scrapeBatch?.updatedAt || "",
+      };
+    });
+    return discovered.length ? discovered : leads;
+  }, [discoveredLeads, leads, scrapeBatch?.updatedAt]);
   const regions = useMemo(
     () =>
       ["EU", "UK", "US", "SEA", "Other"].map(
@@ -1093,13 +1142,13 @@ export default function Home() {
             <button onClick={load}>{loading ? "Loading…" : "Refresh"}</button>
           </div>
           <div className="kpis">
-            <Kpi label="Filtered leads" value={metrics.total}>
+            <Kpi label="Discovered leads" value={discoveredLeads.length || metrics.total}>
               <Users />
             </Kpi>
-            <Kpi label="Agencies" value={metrics.agencies} tone="var(--agency)">
+            <Kpi label="Agencies" value={discoveredLeads.length ? discoveredLeads.filter(item => item.primaryType === "agency").length : metrics.agencies} tone="var(--agency)">
               <Building2 />
             </Kpi>
-            <Kpi label="Brands" value={metrics.brands} tone="var(--brand)">
+            <Kpi label="Brands" value={discoveredLeads.length ? discoveredLeads.filter(item => item.primaryType === "brand").length : metrics.brands} tone="var(--brand)">
               <Target />
             </Kpi>
             <Kpi
@@ -1111,7 +1160,7 @@ export default function Home() {
             </Kpi>
             <Kpi
               label="Mapped"
-              value={metrics.total ? "100%" : "—"}
+              value={leads.length}
               tone="var(--focus)"
             >
               <Globe2 />
@@ -1180,7 +1229,8 @@ export default function Home() {
               {view === "globe" ? "GLOBAL COVERAGE" : "LEAD REGISTRY"}
             </span>
             <p>
-              <b>{leads.length}</b> current records <i /> SQLite-backed
+              <b>{view === "table" ? discoveredLeads.length : globePoints.length}</b>{" "}
+              {view === "table" ? "discovered leads" : "market-mapped leads"} <i /> SQLite-backed
             </p>
           </div>
           {view === "globe" ? (
@@ -1190,11 +1240,13 @@ export default function Home() {
               <GlobeViewport
                 ref={globeRef}
                 rotating={rotating}
-                points={leads}
+                points={globePoints}
                 selectedId={activeSelected?.id}
-                onSelect={selectLead}
+                onSelect={(lead) => discoveredLeads.length ? setNotice(`${lead.displayName}: market-level placement. Open Table for evidence.`) : selectLead(lead)}
               />
             </div>
+          ) : discoveredLeads.length ? (
+            <DiscoveryTable items={discoveredLeads} />
           ) : (
             <LeadTable
               leads={leads}
@@ -1240,7 +1292,7 @@ export default function Home() {
                   <i className="bSquare" />
                   Brand
                 </span>
-                <small>{leads.length} mapped</small>
+                  <small>{globePoints.length} mapped</small>
               </div>
             </>
           )}

@@ -2,6 +2,7 @@ import {
   createScrapeBatch,
   getLatestScrapeBatch,
   getScrapeBatch,
+  listLatestScrapeCandidates,
   processScrapeBatch,
 } from "@/lib/sqlite";
 import { loadScrapeCandidates } from "@/lib/scrape-sources";
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id");
   return Response.json({
     item: id ? getScrapeBatch(id) : getLatestScrapeBatch(),
+    candidates: id ? [] : listLatestScrapeCandidates(),
   });
 }
 export async function POST(request: Request) {
