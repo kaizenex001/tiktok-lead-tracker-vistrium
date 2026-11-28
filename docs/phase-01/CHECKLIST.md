@@ -26,7 +26,8 @@
 - [x] Generated TypeScript client definitions checked in
 - [x] Duplicate prevention and optimistic concurrent-edit behavior verified
 - [ ] Backup and restore drill completed in development
+- [x] Temporary SQLite structural backup/restore fallback passed (PostgreSQL/RLS restore remains deferred)
 - [x] Harmless hosted `SELECT` verified
 - [ ] Owner approved Phase 01 and authorized Phase 02
 
-**Gate status: DATABASE DEPLOYED. Remaining before Phase 02: paid isolated backup/restore drill and owner approval. Do not start UI work.**
+**Gate status: CONDITIONALLY ACCEPTED by owner with a temporary SQLite recovery fallback. PostgreSQL/RLS restore remains mandatory before staging or production. Phase 02 may proceed.**

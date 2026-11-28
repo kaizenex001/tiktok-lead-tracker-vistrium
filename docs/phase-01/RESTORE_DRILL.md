@@ -19,6 +19,25 @@ or separate recovery project, validate it, and delete it after evidence is recor
 - Existing projects visible in the selected organization: only `Vistrium Lead Tracker`; it is not safe to reset for a recovery drill
 - Remaining safe options: provide an owner-designated empty recovery project, free an account project slot, upgrade Supabase, or install a local PostgreSQL/container runtime
 
+## Temporary owner-approved SQLite fallback
+
+The owner directed the project to use SQLite temporarily on 2026-11-28. The development-only
+mirror in `sqlite/schema.sql` was built, backed up with SQLite's native backup API, restored to
+a separate temporary database, and passed `PRAGMA integrity_check`.
+
+Verified fallback evidence:
+
+- 15 expected tables restored
+- 20 deterministic keyword rules restored
+- foreign keys and workspace-scoped composite references enforced
+- invalid scores, unpaired coordinates, cross-tenant references, and active-domain duplicates rejected
+- optimistic lead version trigger restored and verified
+- no fixture database retained after the test
+
+This does not validate Supabase RLS, PostgreSQL functions/enums, pgTAP, GIN/PostGIS, or hosted
+migration history. The PostgreSQL restore drill remains deferred and must be completed before
+staging or production release.
+
 ## Drill procedure when an isolated target is available
 
 1. Create an isolated `phase-01-restore-drill` development branch.
