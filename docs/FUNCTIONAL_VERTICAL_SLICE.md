@@ -19,6 +19,7 @@ The local application now provides an end-to-end operational path instead of a s
 - URL-backed view, search, filters, and selected lead state
 - server-side region/country cascading filters, active chips, and shared globe/table/KPI/export parity
 - contacted rate, mapped coverage, and average contact accessibility summaries with explicit zero-denominator behavior
+- mobile Tools filter/export sheet and selected-lead CRM inspector sheet
 - filtered CSV export with UTF-8 BOM, quoted fields, and spreadsheet-formula injection protection
 - dark/light themes, responsive mobile navigation, globe controls, and WebGL fallback
 - persistent URL intake jobs with public-DNS validation, idempotency, visible queue state, cancellation, and removal
