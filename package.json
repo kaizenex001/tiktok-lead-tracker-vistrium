@@ -1,0 +1,21 @@
+{
+  "name": "vistrium-lead-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Evidence-driven TikTok Shop prospect intelligence platform",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "supabase": "supabase",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:lint": "supabase db lint",
+    "db:types": "supabase gen types typescript --local --schema public > src/types/database.generated.ts"
+  },
+  "devDependencies": {
+    "supabase": "3.4.0"
+  }
+}
