@@ -1,4 +1,4 @@
-import { createLead, deleteLead, listLeads, updateLead, updateLeadStatus } from "@/lib/sqlite";
+import { createLead, deleteLead, listLeadFacets, listLeads, updateLead, updateLeadStatus } from "@/lib/sqlite";
 import type { ContactStatus, CreateLeadInput } from "@/lib/leads";
 import {leadsToCsv} from "@/lib/csv";
 
@@ -14,9 +14,10 @@ function validInput(value: unknown): value is CreateLeadInput {
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
-  const items=listLeads({ search:query.get("search") || undefined,type:query.get("type") || undefined,status:query.get("status") || undefined,minimumConfidence:Number(query.get("minimumConfidence") || 0) });
+  const region=query.get("region")||undefined;const country=query.get("country")||undefined;
+  const items=listLeads({ search:query.get("search") || undefined,type:query.get("type") || undefined,status:query.get("status") || undefined,region,country,minimumConfidence:Number(query.get("minimumConfidence") || 0) });
   if(query.get("format")==="csv")return new Response(leadsToCsv(items),{headers:{"content-type":"text/csv; charset=utf-8","content-disposition":`attachment; filename="vistrium-leads-${new Date().toISOString().slice(0,10)}.csv"`}});
-  return Response.json({ items });
+  return Response.json({ items,facets:listLeadFacets(region) });
 }
 
 export async function POST(request: Request) {

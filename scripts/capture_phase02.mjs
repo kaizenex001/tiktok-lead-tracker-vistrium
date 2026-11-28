@@ -11,6 +11,12 @@ for (const theme of ["dark", "light"]) {
     await context.addInitScript((value) => localStorage.setItem("vistrium-theme", value), theme);
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
+    await page.waitForFunction(() => {
+      const label = document.querySelector(".realGlobe")?.getAttribute("aria-label") || "";
+      return /showing [1-9]\d* leads/.test(label);
+    }, null, { timeout: 15000 });
+    await page.locator(".realGlobe canvas").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     if (overflow) throw new Error(`Horizontal overflow at ${width}x${height} ${theme}`);
     await page.screenshot({ path: `${out}/${theme}-${width}x${height}.png`, fullPage: true });

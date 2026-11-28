@@ -70,16 +70,19 @@ if (count.total === 0) {
 type Row = Record<string, string | number>;
 function mapLead(row: Row): Lead { return { id:String(row.id),displayName:String(row.display_name),websiteUrl:String(row.website_url),primaryType:row.primary_type as Lead["primaryType"],confidence:Number(row.confidence),contactScore:Number(row.contact_score),status:row.status as Lead["status"],description:String(row.description),countryCode:String(row.country_code),regionGroup:String(row.region_group),city:String(row.city),lat:Number(row.lat),lng:Number(row.lng),precision:String(row.precision),contactChannel:String(row.contact_channel),contactValue:String(row.contact_value),contactRole:String(row.contact_role),updatedAt:String(row.updated_at) }; }
 
-export function listLeads(filters?: { search?: string; type?: string; status?: string; minimumConfidence?: number }) {
+export function listLeads(filters?: { search?: string; type?: string; status?: string; region?:string; country?:string; minimumConfidence?: number }) {
   const where: string[] = [];
   const values: Array<string | number> = [];
   if (filters?.search) { where.push("(display_name LIKE ? OR city LIKE ? OR country_code LIKE ?)"); const value=`%${filters.search}%`; values.push(value,value,value); }
   if (filters?.type === "agency" || filters?.type === "brand") { where.push("primary_type = ?"); values.push(filters.type); }
   if (filters?.status === "contacted" || filters?.status === "not_contacted") { where.push("status = ?"); values.push(filters.status); }
+  if(filters?.region){where.push("region_group = ?");values.push(filters.region)}
+  if(filters?.country){where.push("country_code = ?");values.push(filters.country)}
   if (typeof filters?.minimumConfidence === "number") { where.push("confidence >= ?"); values.push(filters.minimumConfidence); }
   const sql = `SELECT * FROM app_leads${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY confidence DESC, display_name`;
   return (db.prepare(sql).all(...values) as Row[]).map(mapLead);
 }
+export function listLeadFacets(region?:string){const regions=(db.prepare("SELECT region_group AS value,count(*) AS count FROM app_leads GROUP BY region_group ORDER BY region_group").all() as {value:string;count:number}[]);const countries=(region?db.prepare("SELECT country_code AS value,count(*) AS count FROM app_leads WHERE region_group=? GROUP BY country_code ORDER BY country_code").all(region):db.prepare("SELECT country_code AS value,count(*) AS count FROM app_leads GROUP BY country_code ORDER BY country_code").all()) as {value:string;count:number}[];return{regions,countries}}
 
 export function createLead(input: CreateLeadInput) {
   const id = randomUUID();
