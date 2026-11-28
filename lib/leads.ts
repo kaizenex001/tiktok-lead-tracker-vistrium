@@ -22,3 +22,13 @@ export type Lead = {
 };
 
 export type CreateLeadInput = Omit<Lead, "id" | "updatedAt">;
+
+export type CrawlJob = {
+  id: string;
+  inputUrl: string;
+  canonicalUrl: string;
+  status: "queued" | "canceled" | "failed";
+  progress: number;
+  errorCode: string | null;
+  createdAt: string;
+};

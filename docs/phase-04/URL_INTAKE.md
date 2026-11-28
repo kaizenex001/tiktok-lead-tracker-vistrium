@@ -11,7 +11,9 @@ Implemented:
 - DNS fail-closed behavior when no addresses resolve or any answer is non-public
 - redirect targets use the same validation boundary to reduce rebinding and metadata endpoint risk
 - idempotent, workspace-scoped queued-job service contract
-- no fetch, browser execution, or UI write occurs at this layer
+- SQLite-backed URL jobs API and visible application queue
+- cancel and remove operations with real persisted state
+- no fetch or browser execution occurs at this layer; the UI explicitly labels that the separate worker is not running
 
 Run `npm test` for the URL and queue regression suite.
 

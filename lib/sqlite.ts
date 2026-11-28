@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { ContactStatus, CreateLeadInput, Lead } from "./leads";
+import type { ContactStatus, CreateLeadInput, CrawlJob, Lead } from "./leads";
 
 const dataDirectory = path.join(process.cwd(), "data");
 const databasePath = path.join(dataDirectory, "vistrium.sqlite");
@@ -33,6 +33,16 @@ db.exec(`
     contact_role TEXT NOT NULL DEFAULT 'general',
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE TABLE IF NOT EXISTS app_crawl_jobs (
+    id TEXT PRIMARY KEY,
+    input_url TEXT NOT NULL,
+    canonical_url TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('queued','canceled','failed')),
+    progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+    error_code TEXT,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
 
@@ -80,3 +90,11 @@ export function updateLeadStatus(id: string, status: ContactStatus) {
 }
 
 export function deleteLead(id: string) { return db.prepare("DELETE FROM app_leads WHERE id = ?").run(id).changes > 0; }
+
+type JobRow = Record<string, string | number | null>;
+function mapJob(row: JobRow): CrawlJob { return { id:String(row.id),inputUrl:String(row.input_url),canonicalUrl:String(row.canonical_url),status:row.status as CrawlJob["status"],progress:Number(row.progress),errorCode:row.error_code===null?null:String(row.error_code),createdAt:String(row.created_at) }; }
+export function listCrawlJobs() { return (db.prepare("SELECT * FROM app_crawl_jobs ORDER BY created_at DESC LIMIT 20").all() as JobRow[]).map(mapJob); }
+export function findCrawlJobByKey(key:string) { const row=db.prepare("SELECT * FROM app_crawl_jobs WHERE idempotency_key = ?").get(key) as JobRow|undefined; return row?mapJob(row):null; }
+export function createCrawlJob(inputUrl:string,canonicalUrl:string,idempotencyKey:string) { const id=randomUUID();db.prepare("INSERT INTO app_crawl_jobs (id,input_url,canonical_url,status,progress,idempotency_key) VALUES (?,?,?,'queued',0,?)").run(id,inputUrl,canonicalUrl,idempotencyKey);return mapJob(db.prepare("SELECT * FROM app_crawl_jobs WHERE id = ?").get(id) as JobRow); }
+export function cancelCrawlJob(id:string) { const result=db.prepare("UPDATE app_crawl_jobs SET status = 'canceled' WHERE id = ? AND status = 'queued'").run(id);if(!result.changes)return null;return mapJob(db.prepare("SELECT * FROM app_crawl_jobs WHERE id = ?").get(id) as JobRow); }
+export function deleteCrawlJob(id:string) { return db.prepare("DELETE FROM app_crawl_jobs WHERE id = ?").run(id).changes>0; }

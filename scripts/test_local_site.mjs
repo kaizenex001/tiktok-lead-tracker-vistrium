@@ -5,13 +5,15 @@ const consoleErrors = [];
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await desktop.newPage();
 page.on("console", (message) => {
-  if (message.type() === "error") consoleErrors.push(message.text());
+  if (message.type() === "error" && !message.text().includes("status of 400 (Bad Request)")) consoleErrors.push(message.text());
 });
 const response = await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
 if (response.status() !== 200) throw new Error(`HTTP ${response.status()}`);
 await page.evaluate(async () => {
   const payload = await fetch("/api/leads").then((result) => result.json());
   for (const lead of payload.items.filter((item) => item.displayName === "Test Meridian Commerce")) await fetch(`/api/leads?id=${encodeURIComponent(lead.id)}`, { method: "DELETE" });
+  const jobs = await fetch("/api/jobs").then((result) => result.json());
+  for (const job of jobs.items) await fetch(`/api/jobs?id=${encodeURIComponent(job.id)}`, { method: "DELETE" });
 });
 await page.reload({ waitUntil: "networkidle" });
 if ((await page.title()) !== "Vistrium Lead Tracker") throw new Error("Incorrect page title");
@@ -24,6 +26,14 @@ await page.getByRole("button", { name: "Pause rotation" }).click();
 await page.getByRole("button", { name: "Zoom in" }).click();
 await page.getByRole("button", { name: "Zoom out" }).click();
 await page.getByRole("button", { name: "Reset camera" }).click();
+await page.getByLabel("Public business URL").fill("http://localhost/private");
+await page.getByRole("button", { name: "Queue" }).click();
+await page.getByRole("alert").getByText(/unsafe/).waitFor();
+await page.getByLabel("Public business URL").fill("https://1.1.1.1/");
+await page.getByRole("button", { name: "Queue" }).click();
+await page.getByRole("button", { name: "Cancel job for 1.1.1.1" }).waitFor();
+await page.getByRole("button", { name: "Cancel job for 1.1.1.1" }).click();
+await page.getByRole("button", { name: "Remove job for 1.1.1.1" }).click();
 await page.getByRole("button", { name: "Add lead", exact: true }).click();
 await page.getByLabel("Business name").fill("Test Meridian Commerce");
 await page.getByLabel("Website URL").fill("https://example.com/test-meridian");
@@ -72,4 +82,4 @@ if (await mobilePage.evaluate(() => document.documentElement.scrollWidth > inner
 await mobile.close();
 await browser.close();
 if (consoleErrors.length) throw new Error(`Console errors: ${consoleErrors.join(" | ")}`);
-console.log("PASS: local site, SQLite create/status/delete, live WebGL data, controls, themes, focus, mobile, registry, console, overflow");
+console.log("PASS: local site, safe URL queue/cancel, SQLite create/status/delete, full-panel WebGL Earth, controls, themes, focus, mobile, registry, console, overflow");
