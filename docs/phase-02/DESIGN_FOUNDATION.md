@@ -7,4 +7,18 @@
 - Canonical dark tokens from the manifest are established in `app/globals.css`
 - Responsive first checkpoint: single-column mobile metrics below 700px
 
-Next checkpoint: component registry and full responsive AppShell at the seven required viewport widths in both themes.
+## Responsive AppShell checkpoint
+
+- Desktop: 280px analytics rail, globe-first center, 340px control/inspector rail
+- 1024-1279px: analytics rail collapses and the inspector remains available
+- 768-1023px: full-width viewport with rails removed from the primary canvas
+- Below 768px: compact header, safe bottom navigation, touch-sized globe controls
+- Theme preference is persisted before hydration; reduced-motion and keyboard focus are supported
+- Agency and brand use different color and shape/glyph treatments
+
+Automated screenshots passed with no horizontal overflow at 360x800, 390x844,
+768x1024, 1024x768, 1280x800, 1440x900, and 1920x1080 in dark and light themes.
+The images in `screenshots/` contain explicitly labeled development fixtures only.
+
+Next checkpoint: extract the preview into the formal component registry with documented
+default, focus, selected, disabled, loading, empty, and error states.
