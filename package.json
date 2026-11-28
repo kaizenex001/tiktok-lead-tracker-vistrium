@@ -7,6 +7,11 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "supabase": "supabase",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
@@ -16,6 +21,23 @@
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.generated.ts"
   },
   "devDependencies": {
-    "supabase": "3.4.0"
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "supabase": "3.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.83.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.1"
   }
 }
