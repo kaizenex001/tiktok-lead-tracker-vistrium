@@ -8,7 +8,6 @@ import type {
   CreateLeadInput,
   CrawlJob,
   CrawlResult,
-  DiscoveredLead,
   Lead,
   ScrapeBatch,
 } from "./leads";
@@ -471,32 +470,6 @@ export function getLatestScrapeBatch() {
     )
     .get() as ScrapeRow | undefined;
   return row ? mapScrapeBatch(row) : null;
-}
-export function listLatestScrapeCandidates(): DiscoveredLead[] {
-  const batch = getLatestScrapeBatch();
-  if (!batch) return [];
-  const rows = db
-    .prepare(
-      "SELECT * FROM app_scrape_candidates WHERE batch_id=? ORDER BY primary_type,display_name",
-    )
-    .all(batch.id) as ScrapeRow[];
-  return rows.map((row) => {
-    const payload = JSON.parse(String(row.source_payload || "{}")) as Record<
-      string,
-      string
-    >;
-    return {
-      id: String(row.id),
-      displayName: String(row.display_name),
-      primaryType: row.primary_type as DiscoveredLead["primaryType"],
-      sourceUrl: String(row.source_url),
-      sourceLabel: String(row.source_label),
-      state: row.state as DiscoveredLead["state"],
-      reason: String(row.reason),
-      websiteUrl: payload.website || null,
-      category: payload.category || null,
-    };
-  });
 }
 export type ScrapeCandidateInput = {
   key: string;

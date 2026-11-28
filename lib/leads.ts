@@ -63,15 +63,3 @@ export type ScrapeBatch = {
   createdAt: string;
   updatedAt: string;
 };
-
-export type DiscoveredLead = {
-  id: string;
-  displayName: string;
-  primaryType: LeadType;
-  sourceUrl: string;
-  sourceLabel: string;
-  state: "pending" | "review" | "rejected" | "duplicate" | "promoted";
-  reason: string;
-  websiteUrl: string | null;
-  category: string | null;
-};

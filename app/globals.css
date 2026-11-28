@@ -1541,13 +1541,6 @@ input:focus-visible {
 .discoveryCounts span { padding: 8px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: 9px; }
 .discoveryCounts b { display: block; color: var(--text); font: 16px ui-monospace; }
 .discoverySummary > p { margin: 9px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
-.candidateState { display: inline-flex; padding: 4px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); text-transform: capitalize; font-size: 10px; }
-.candidateState.review { color: var(--caution); border-color: currentColor; }
-.candidateState.duplicate { color: var(--focus); border-color: currentColor; }
-.candidateState.promoted { color: var(--success); border-color: currentColor; }
-.discoveryTable td:nth-child(1) { min-width: 220px; }
-.discoveryTable td:nth-child(4) { min-width: 260px; }
-.discoveryTable td:nth-child(5) { min-width: 240px; }
 .viewport .toolbar,
 .viewport .pinLegend {
   z-index: 5;
