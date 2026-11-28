@@ -17,4 +17,13 @@ Regression coverage: positive agency, official partner, brand, dual-role, random
 mention, jobs, missing contacts, inaccessible sources, localized copy, contradictory identity,
 bounded redundancy, and opt-out. Run with `npm test`.
 
-Next: normalization, deterministic deduplication, regression fixtures, and database service integration.
+Additional tested foundation:
+
+- canonical domains and URLs with tracking removal
+- email, country-aware phone, social handle, Unicode business-name normalization
+- exact domain/social/contact deduplication
+- fuzzy name-and-location matches produce review suggestions, never automatic merges
+- development-only regression fixtures are explicitly labeled
+- manual, scraper, import, and MCP submissions share one admission service; rejected and duplicate candidates cannot be promoted
+
+Regression total: 29 passing tests. Next: URL intake and worker-safe ingestion adapters.
