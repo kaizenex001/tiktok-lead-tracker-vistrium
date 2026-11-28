@@ -20,6 +20,16 @@ Automated screenshots passed with no horizontal overflow at 360x800, 390x844,
 768x1024, 1024x768, 1280x800, 1440x900, and 1920x1080 in dark and light themes.
 The images in `screenshots/` contain explicitly labeled development fixtures only.
 
+## Interactive globe checkpoint
+
+- The primary canvas uses `react-globe.gl` 2.38.0 with Three.js 0.187.0, loaded client-side so the Next.js server render remains stable.
+- Agency and brand fixtures use distinct circle and square HTML markers plus coordinate points and labels.
+- Marker selection animates the camera to the selected location; pause, zoom, and reset controls operate through the globe's imperative API.
+- Globe material, atmosphere, and point colors respond to the persisted dark/light theme.
+- Auto-rotation respects reduced-motion preferences, and a clear fallback is shown when WebGL is unavailable.
+- A `ResizeObserver` keeps the canvas fitted to the responsive center pane.
+- The live-site suite asserts a real WebGL canvas, all three markers, globe controls, view remounting, theme persistence, mobile navigation, console cleanliness, and horizontal overflow.
+
 ## Component registry checkpoint
 
 The `/design-system` route now documents reusable button, KPI, empty, and error primitives.
@@ -29,4 +39,4 @@ view switching, keyboard focus, mobile navigation, console output, and horizonta
 
 Run the persistent-site test with `node scripts/test_local_site.mjs` while port 4174 is active.
 
-Next checkpoint: Phase 03 deterministic admission and scoring engine.
+Next checkpoint: connect admitted lead records to the globe while preserving the current fixture-only development boundary.

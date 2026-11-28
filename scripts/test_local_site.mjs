@@ -11,9 +11,16 @@ const response = await page.goto("http://127.0.0.1:4174", { waitUntil: "networki
 if (response.status() !== 200) throw new Error(`HTTP ${response.status()}`);
 if ((await page.title()) !== "Vistrium Lead Tracker") throw new Error("Incorrect page title");
 if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Desktop overflow");
+await page.locator(".realGlobe canvas").waitFor({ timeout: 15000 });
+if ((await page.locator(".webglMarker").count()) !== 3) throw new Error("WebGL fixture markers missing");
+await page.getByRole("button", { name: "Pause rotation" }).click();
+await page.getByRole("button", { name: "Zoom in" }).click();
+await page.getByRole("button", { name: "Zoom out" }).click();
+await page.getByRole("button", { name: "Reset camera" }).click();
 await page.getByRole("button", { name: "Table" }).click();
 await page.getByText("Table view foundation").waitFor();
 await page.getByRole("button", { name: "Globe" }).click();
+await page.locator(".realGlobe canvas").waitFor({ timeout: 15000 });
 const before = await page.evaluate(() => document.documentElement.dataset.theme);
 await page.getByRole("button", { name: "Toggle theme" }).click();
 const after = await page.evaluate(() => document.documentElement.dataset.theme);
@@ -40,4 +47,4 @@ if (await mobilePage.evaluate(() => document.documentElement.scrollWidth > inner
 await mobile.close();
 await browser.close();
 if (consoleErrors.length) throw new Error(`Console errors: ${consoleErrors.join(" | ")}`);
-console.log("PASS: local site, interactions, themes, focus, mobile, component registry states, console, overflow");
+console.log("PASS: local site, WebGL canvas/markers/controls, interactions, themes, focus, mobile, registry, console, overflow");
