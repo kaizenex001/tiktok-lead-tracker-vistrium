@@ -23,6 +23,7 @@ The images in `screenshots/` contain explicitly labeled development fixtures onl
 ## Interactive globe checkpoint
 
 - The primary canvas uses `react-globe.gl` 2.38.0 with Three.js 0.187.0, loaded client-side so the Next.js server render remains stable.
+- The sphere uses local Earth Blue Marble and topology assets referenced by the official renderer examples, so geographic detail works without a runtime CDN dependency.
 - Agency and brand fixtures use distinct circle and square HTML markers plus coordinate points and labels.
 - Marker selection animates the camera to the selected location; pause, zoom, and reset controls operate through the globe's imperative API.
 - Globe material, atmosphere, and point colors respond to the persisted dark/light theme.

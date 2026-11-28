@@ -1,0 +1,82 @@
+import "server-only";
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import type { ContactStatus, CreateLeadInput, Lead } from "./leads";
+
+const dataDirectory = path.join(process.cwd(), "data");
+const databasePath = path.join(dataDirectory, "vistrium.sqlite");
+mkdirSync(dataDirectory, { recursive: true });
+
+const db = new DatabaseSync(databasePath);
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+  CREATE TABLE IF NOT EXISTS app_leads (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    website_url TEXT NOT NULL,
+    primary_type TEXT NOT NULL CHECK (primary_type IN ('agency','brand')),
+    confidence INTEGER NOT NULL CHECK (confidence BETWEEN 0 AND 100),
+    contact_score INTEGER NOT NULL CHECK (contact_score BETWEEN 0 AND 100),
+    status TEXT NOT NULL CHECK (status IN ('contacted','not_contacted')),
+    description TEXT NOT NULL DEFAULT '',
+    country_code TEXT NOT NULL,
+    region_group TEXT NOT NULL,
+    city TEXT NOT NULL,
+    lat REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
+    lng REAL NOT NULL CHECK (lng BETWEEN -180 AND 180),
+    precision TEXT NOT NULL DEFAULT 'city',
+    contact_channel TEXT NOT NULL,
+    contact_value TEXT NOT NULL,
+    contact_role TEXT NOT NULL DEFAULT 'general',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version INTEGER NOT NULL DEFAULT 1
+  );
+`);
+
+const count = db.prepare("SELECT count(*) AS total FROM app_leads").get() as { total: number };
+if (count.total === 0) {
+  const seed = db.prepare(`INSERT INTO app_leads
+    (id,display_name,website_url,primary_type,confidence,contact_score,status,description,country_code,region_group,city,lat,lng,precision,contact_channel,contact_value,contact_role)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const fixtures: CreateLeadInput[] = [
+    { displayName:"Northstar Commerce",websiteUrl:"https://example.com/northstar",primaryType:"agency",confidence:92,contactScore:88,status:"not_contacted",description:"Development fixture agency with TikTok Shop operations evidence.",countryCode:"GB",regionGroup:"UK",city:"London",lat:51.5072,lng:-0.1276,precision:"city",contactChannel:"email",contactValue:"partnerships@example.com",contactRole:"partnerships" },
+    { displayName:"Harbor Goods",websiteUrl:"https://example.com/harbor",primaryType:"brand",confidence:88,contactScore:79,status:"contacted",description:"Development fixture brand with an attributable shop presence.",countryCode:"PH",regionGroup:"SEA",city:"Manila",lat:14.5995,lng:120.9842,precision:"city",contactChannel:"instagram",contactValue:"@harborgoods",contactRole:"marketing" },
+    { displayName:"Signal House",websiteUrl:"https://example.com/signal",primaryType:"agency",confidence:84,contactScore:74,status:"not_contacted",description:"Development fixture agency used for the operational product slice.",countryCode:"US",regionGroup:"US",city:"New York",lat:40.7128,lng:-74.006,precision:"city",contactChannel:"phone",contactValue:"+12125550123",contactRole:"sales" },
+  ];
+  db.exec("BEGIN");
+  try {
+    for (const lead of fixtures) seed.run(randomUUID(), lead.displayName, lead.websiteUrl, lead.primaryType, lead.confidence, lead.contactScore, lead.status, lead.description, lead.countryCode, lead.regionGroup, lead.city, lead.lat, lead.lng, lead.precision, lead.contactChannel, lead.contactValue, lead.contactRole);
+    db.exec("COMMIT");
+  } catch (error) { db.exec("ROLLBACK"); throw error; }
+}
+
+type Row = Record<string, string | number>;
+function mapLead(row: Row): Lead { return { id:String(row.id),displayName:String(row.display_name),websiteUrl:String(row.website_url),primaryType:row.primary_type as Lead["primaryType"],confidence:Number(row.confidence),contactScore:Number(row.contact_score),status:row.status as Lead["status"],description:String(row.description),countryCode:String(row.country_code),regionGroup:String(row.region_group),city:String(row.city),lat:Number(row.lat),lng:Number(row.lng),precision:String(row.precision),contactChannel:String(row.contact_channel),contactValue:String(row.contact_value),contactRole:String(row.contact_role),updatedAt:String(row.updated_at) }; }
+
+export function listLeads(filters?: { search?: string; type?: string; status?: string; minimumConfidence?: number }) {
+  const where: string[] = [];
+  const values: Array<string | number> = [];
+  if (filters?.search) { where.push("(display_name LIKE ? OR city LIKE ? OR country_code LIKE ?)"); const value=`%${filters.search}%`; values.push(value,value,value); }
+  if (filters?.type === "agency" || filters?.type === "brand") { where.push("primary_type = ?"); values.push(filters.type); }
+  if (filters?.status === "contacted" || filters?.status === "not_contacted") { where.push("status = ?"); values.push(filters.status); }
+  if (typeof filters?.minimumConfidence === "number") { where.push("confidence >= ?"); values.push(filters.minimumConfidence); }
+  const sql = `SELECT * FROM app_leads${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY confidence DESC, display_name`;
+  return (db.prepare(sql).all(...values) as Row[]).map(mapLead);
+}
+
+export function createLead(input: CreateLeadInput) {
+  const id = randomUUID();
+  db.prepare(`INSERT INTO app_leads (id,display_name,website_url,primary_type,confidence,contact_score,status,description,country_code,region_group,city,lat,lng,precision,contact_channel,contact_value,contact_role) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.displayName,input.websiteUrl,input.primaryType,input.confidence,input.contactScore,input.status,input.description,input.countryCode,input.regionGroup,input.city,input.lat,input.lng,input.precision,input.contactChannel,input.contactValue,input.contactRole);
+  return mapLead(db.prepare("SELECT * FROM app_leads WHERE id = ?").get(id) as Row);
+}
+
+export function updateLeadStatus(id: string, status: ContactStatus) {
+  const result = db.prepare("UPDATE app_leads SET status = ?, updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?").run(status,id);
+  if (!result.changes) return null;
+  return mapLead(db.prepare("SELECT * FROM app_leads WHERE id = ?").get(id) as Row);
+}
+
+export function deleteLead(id: string) { return db.prepare("DELETE FROM app_leads WHERE id = ?").run(id).changes > 0; }

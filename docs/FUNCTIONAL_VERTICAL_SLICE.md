@@ -1,0 +1,25 @@
+# Functional vertical slice
+
+The local application now provides an end-to-end operational path instead of a static design preview.
+
+## Working now
+
+- persistent SQLite lead records through the Node SQLite runtime
+- list and filtered-query API
+- create lead with public URL, contact, confidence, and geographic coordinates
+- live metrics derived from the current filtered records
+- real Earth WebGL globe driven by those records
+- synchronized table view using the same records
+- pin/row selection and lead inspector
+- optimistic contacted/not-contacted changes with persistence and rollback
+- lead deletion with confirmation
+- search, type, status, and minimum-confidence filtering
+- dark/light themes, responsive mobile navigation, globe controls, and WebGL fallback
+
+The three initial records are explicitly development fixtures. User-created records are stored in `data/vistrium.sqlite`, which is excluded from Git.
+
+## Automated acceptance
+
+The browser suite creates a lead, verifies the globe count changes, verifies the table record, persists a status change, deletes the record, and then checks themes, mobile layout, component registry, console output, and overflow.
+
+Known limitation: Node's built-in SQLite API is still reported as experimental by Node 22. It is appropriate for the requested local development mode but should be replaced by PostgreSQL/Supabase before staging or production.
