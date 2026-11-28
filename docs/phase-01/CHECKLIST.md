@@ -19,7 +19,7 @@
 - [x] Owner created a dedicated **development** Supabase project
 - [x] Owner selected and recorded the project region and project reference (no secrets)
 - [ ] Checkout linked only to that development project
-- [ ] Project-scoped read-only Supabase MCP authenticated and schema list verified
+- [x] Project-scoped read-only Supabase MCP authenticated and schema list verified
 - [x] Fresh hosted migration completed successfully
 - [x] RLS tests passed against two tenants and all four roles (24 assertions)
 - [x] Database lint/advisors have no unresolved security or performance findings
@@ -29,4 +29,4 @@
 - [x] Harmless hosted `SELECT` verified
 - [ ] Owner approved Phase 01 and authorized Phase 02
 
-**Gate status: DATABASE DEPLOYED. Remaining before Phase 02: project-scoped read-only MCP authentication, backup/restore drill, and owner approval. Do not start UI work.**
+**Gate status: DATABASE DEPLOYED. Remaining before Phase 02: paid isolated backup/restore drill and owner approval. Do not start UI work.**
